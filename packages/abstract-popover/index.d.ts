@@ -25,6 +25,13 @@ export interface AbstractPopoverProps {
     arrow?: boolean;
     /** Match popover width to anchor */
     matchAnchorWidth?: boolean;
+    /**
+     * While open, measure the anchor every frame and move the popover when the
+     * anchor moved (a bar that moves while a menu is open). A layout read per
+     * frame while open: opt in only where the anchor moves.
+     * @default false
+     */
+    followAnchor?: boolean;
     /** Open animation duration (ms) @default 100 */
     durationOpen?: number;
     /** Close animation duration (ms) @default 50 */

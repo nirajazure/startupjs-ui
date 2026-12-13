@@ -3,6 +3,7 @@ import {
   Animated,
   Easing,
   Dimensions,
+  Platform,
   StyleSheet,
   View,
   type LayoutChangeEvent,
@@ -13,6 +14,7 @@ import { pug, observer } from 'startupjs'
 import { themed } from '@startupjs-ui/core'
 import Portal from '@startupjs-ui/portal'
 import getGeometry, { type PopoverGeometry } from './getGeometry'
+import { createAnchorFollower, watchPresses, type FollowedAnchorMeasures } from './followAnchor'
 import {
   PLACEMENTS_ORDER,
   type AbstractPopoverAttachment as Attachment,
@@ -42,6 +44,13 @@ export interface AbstractPopoverProps {
   arrow?: boolean
   /** Match popover width to anchor */
   matchAnchorWidth?: boolean
+  /**
+   * While open, measure the anchor every frame and move the popover when the
+   * anchor moved (a bar that moves while a menu is open). A layout read per
+   * frame while open: opt in only where the anchor moves.
+   * @default false
+   */
+  followAnchor?: boolean
   /** Open animation duration (ms) @default 100 */
   durationOpen?: number
   /** Close animation duration (ms) @default 50 */
@@ -116,6 +125,7 @@ const Tether = observer(function TetherComponent ({
   placements = PLACEMENTS_ORDER,
   arrow = false,
   matchAnchorWidth = false,
+  followAnchor = false,
   durationOpen = 100,
   durationClose = 50,
   renderWrapper,
@@ -130,6 +140,14 @@ const Tether = observer(function TetherComponent ({
   if (!renderWrapper) renderWrapper = (node): ReactNode => node
 
   const [geometry, setGeometry] = useState<PopoverGeometry>()
+  // followAnchor's place once the anchor moved while open. Its own state, so
+  // following doesn't restart the open animation (the effect below runs it
+  // again on every new `geometry`)
+  const [followed, setFollowed] = useState<PopoverGeometry>()
+  const tetherMeasuresRef = useRef<any>(null)
+  const anchorMeasuresRef = useRef<FollowedAnchorMeasures | null>(null)
+  // the popover's own node, for a press inside it (web)
+  const rootRef = useRef<any>(null)
   const fadeAnim = useRef(new Animated.Value(0)).current
   const dimensions = useMemo(() => ({
     width: Dimensions.get('window').width,
@@ -170,6 +188,18 @@ const Tether = observer(function TetherComponent ({
     else animateOut()
   }, [animateIn, animateOut, geometry, visible])
 
+  // IDEA: rewrite getGeometry in future
+  // we can make geometry behaviout like in tether.js
+  const place = useCallback((tetherMeasures: any, anchorMeasures: any) => getGeometry({
+    placement: `${position}-${attachment}` as Placement,
+    placements,
+    arrow,
+    matchAnchorWidth,
+    dimensions,
+    tetherMeasures,
+    anchorMeasures
+  }), [arrow, attachment, dimensions, matchAnchorWidth, placements, position])
+
   const calculateGeometry = useCallback(({ nativeEvent }: LayoutChangeEvent) => {
     // IDEA: we can pass measures to this component
     // instead of passing ref for the measurement
@@ -177,50 +207,81 @@ const Tether = observer(function TetherComponent ({
     // in portal or in at the place where component is called
     // maybe use PortalProvider to render it in the place where component is called
     anchorRef?.current?.measure?.((x: number, y: number, width: number, height: number, pageX: number, pageY: number) => {
-      // IDEA: rewrite getGeometry in future
-      // we can make geometry behaviout like in tether.js
-      const geometry = getGeometry({
-        placement: `${position}-${attachment}` as Placement,
-        placements,
-        arrow,
-        matchAnchorWidth,
-        dimensions,
-        tetherMeasures: nativeEvent.layout,
-        anchorMeasures: { x, y, width, height, pageX, pageY }
-      })
-      setGeometry(geometry)
+      const anchorMeasures = { x, y, width, height, pageX, pageY }
+      tetherMeasuresRef.current = nativeEvent.layout
+      anchorMeasuresRef.current = anchorMeasures
+      setGeometry(place(nativeEvent.layout, anchorMeasures))
+      if (followAnchor) setFollowed(undefined)
     })
-  }, [anchorRef, arrow, attachment, dimensions, matchAnchorWidth, placements, position])
+  }, [anchorRef, followAnchor, place])
+
+  // followAnchor: while open, one measure of the anchor per frame; the
+  // popover moves only when the anchor moved (more than half a pixel).
+  // Stopped when it closes or unmounts. On web it stays put while a press
+  // inside it is on, and follows once the press ends: a move between the
+  // pointer's down and up would lose the press (React Native Web presses on
+  // the click, which then goes to a common ancestor)
+  const hasGeometry = !!geometry
+  useEffect(() => {
+    if (!followAnchor || !visible || !hasGeometry) return
+    const follower = createAnchorFollower({
+      measure: done => {
+        const anchor = anchorRef?.current
+        if (!anchor?.measure) return done(null)
+        anchor.measure((x: number, y: number, width: number, height: number, pageX: number, pageY: number) => {
+          done({ x, y, width, height, pageX, pageY })
+        })
+      },
+      onMove: anchorMeasures => {
+        anchorMeasuresRef.current = anchorMeasures
+        setFollowed(place(tetherMeasuresRef.current, anchorMeasures))
+      }
+    })
+    follower.start(anchorMeasuresRef.current)
+    const stopWatching = Platform.OS === 'web' && typeof window !== 'undefined'
+      ? watchPresses({
+        target: window,
+        isInside: (node: any) => !!node && !!rootRef.current?.contains?.(node),
+        onPress: (pressing: boolean) => { follower.hold(pressing) }
+      })
+      : undefined
+    return () => {
+      stopWatching?.()
+      follower.stop()
+    }
+  }, [anchorRef, followAnchor, hasGeometry, place, visible])
+  const placed = followed ?? geometry
 
   // WORKAROUND
   // the minimum height fixes an issue where the 'onLayout' does not trigger
   // when children are undefined or have no size.
   const rootStyle: any = {
-    top: geometry ? geometry.top : -99999,
-    left: geometry ? geometry.left : -99999,
+    top: placed ? placed.top : -99999,
+    left: placed ? placed.left : -99999,
     opacity: fadeAnim,
     minHeight: 1
   }
 
-  if (geometry) {
-    rootStyle.width = geometry.width
+  if (placed) {
+    rootStyle.width = placed.width
   }
 
   const popover = pug`
     Animated.View.root(
+      ref=rootRef
       style=[flattenedStyle, rootStyle]
       styleName=styleName
       onLayout=calculateGeometry
       testID=testID
     )
-      if arrow && !!geometry
+      if arrow && !!placed
         View.arrow(
           style={
             borderTopColor: flattenedStyle?.backgroundColor,
-            left: geometry.arrowLeft,
-            top: geometry.arrowTop
+            left: placed.arrowLeft,
+            top: placed.arrowTop
           }
-          styleName=[geometry.position]
+          styleName=[placed.position]
         )
       = children
   `

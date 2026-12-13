@@ -160,6 +160,7 @@ return (
 - **placements** -- ordered list of fallback placements in `'position-attachment'` format (for example, `'top-center'`). If the preferred placement does not fit, each fallback is tried in order
 - **arrow** -- whether to display an arrow pointing to the anchor (`false` by default)
 - **matchAnchorWidth** -- force the popover width to match the anchor width (`false` by default)
+- **followAnchor** -- while open, measure the anchor every frame and move the popover when the anchor moves, for an anchor that can move while the popover is open (a toolbar that shifts when a row above it hides). It reads the anchor's layout once per frame while open, so turn it on only where the anchor moves (`false` by default)
 - **durationOpen** -- open animation duration in milliseconds (defaults to `100`)
 - **durationClose** -- close animation duration in milliseconds (defaults to `50`)
 - **renderWrapper** -- function that wraps the rendered popover node, useful for adding additional layers like backdrops
