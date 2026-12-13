@@ -66,6 +66,12 @@ export interface DropdownProps {
   testID?: string
   /** Test id for the desktop/tablet popover surface (passed to `AbstractPopover`) */
   popoverTestID?: string
+  /**
+   * The open menu moves with its caption when the caption moves (a table row
+   * that moves while its menu is open). Passed to the popover (`AbstractPopover`'s
+   * `followAnchor`) @default false
+   */
+  followAnchor?: boolean
 }
 
 export interface DropdownRef {
@@ -98,6 +104,7 @@ function Dropdown ({
   onDismiss,
   testID,
   popoverTestID,
+  followAnchor = false,
   ref
 }: DropdownProps): ReactNode {
   const popoverRef = useRef<PopoverRef>(null)
@@ -283,6 +290,7 @@ function Dropdown ({
         onCloseComplete=handlePopoverCloseComplete
         renderContent=renderPopoverContent
         testID=popoverTestID
+        followAnchor=followAnchor
       )
         TouchableOpacity(
           testID=testID
