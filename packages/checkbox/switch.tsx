@@ -65,7 +65,10 @@ function SwitchInput ({
       style=style
       ...props
     )
-      Div.switch-bg(style=checkedBgStyle)
+      Div.switch-bg(
+        styleName=[{ checked: value, error: _hasError }]
+        style=checkedBgStyle
+      )
       AnimatedView.switch-circle(
         part='switchCircle'
         style={
@@ -76,7 +79,7 @@ function SwitchInput ({
             })
           }]
         }
-        styleName={ checked: value }
+        styleName={ checked: value, error: _hasError }
       )
   `
 }

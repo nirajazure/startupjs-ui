@@ -88,6 +88,15 @@ return (
 )
 ```
 
+## Theme configuration
+
+The switch variant exposes CSSX theme configuration for its off and error states:
+
+- **$UI.Checkbox.switchRingWidth** and **$UI.Checkbox.switchRingColor** -- a ring inside the track of an off switch, so it shows on a background close to the track's color. It is drawn as an inset shadow, so the track keeps its size. `0` and `transparent` by default (no ring); a checked switch never has one.
+- **$UI.Checkbox.switchErrorRingColor** -- the ring's color when the switch has an error. `transparent` by default.
+- **$UI.Checkbox.switchErrorBg** -- the track's color when the switch has an error. `var(--color-bg-error)` by default.
+- **$UI.Checkbox.switch.circleBgError** -- the bullet's color when the switch has an error. The bullet's own color by default.
+
 ## Sandbox
 
 <Sandbox

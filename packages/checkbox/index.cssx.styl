@@ -3,6 +3,12 @@ $checkedIconColor = var(--color-text-on-primary)
 $height = 2u
 
 $this = merge({
+  switchErrorBg: var(--color-bg-error),
+  // an off switch's ring, an inset shadow inside its track (none by default; a shadow, as Chrome draws a 1.5px
+  // border 1px wide)
+  switchRingWidth: 0,
+  switchRingColor: transparent,
+  switchErrorRingColor: transparent,
   checkbox: {
     size: 2u,
     borderWidth: 2px,
@@ -15,6 +21,7 @@ $this = merge({
     height: 2u,
     circleSize: 10px,
     circleBg: var(--Checkbox-switchBulletBg),
+    circleBgError: var(--Checkbox-switchBulletBg),
     circleBgChecked: var(--Checkbox-switchBulletBg-checked),
     circleLeftPosition: 3px,
     circleRightPosition: 11px
@@ -90,7 +97,7 @@ $this = merge({
 
   // IMPORTANT: checked modifier should overlap error modifier
   &.error
-    background-color var(--color-bg-error)
+    background-color: $this.switchErrorBg
 
   &.checked
     background-color var(--color-bg-primary)
@@ -102,6 +109,13 @@ $this = merge({
   top 0
   bottom 0
   radius(circle)
+  box-shadow: inset 0 0 0 $this.switchRingWidth $this.switchRingColor
+
+  &.error
+    box-shadow: inset 0 0 0 $this.switchRingWidth $this.switchErrorRingColor
+
+  &.checked
+    box-shadow none
 
 .switch-circle
   width: $this.switch.circleSize
@@ -111,6 +125,9 @@ $this = merge({
 
   if $this.switch.circleShadowLevel
     shadow($this.switch.circleShadowLevel)
+
+  &.error
+    background-color: $this.switch.circleBgError
 
   &.checked
     background-color: $this.switch.circleBgChecked
