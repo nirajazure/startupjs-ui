@@ -7,11 +7,18 @@
   "main": "index.tsx",
   "types": "index.d.ts",
   "type": "module",
+  "scripts": {
+    "test": "node --test 'test/*.test.mjs'"
+  },
   "dependencies": {
     "@startupjs-ui/core": "^0.3.0",
     "@startupjs-ui/div": "^0.3.7",
     "@startupjs-ui/icon": "^0.3.5",
     "@startupjs-ui/span": "^0.3.4"
+  },
+  "devDependencies": {
+    "@cssxjs/loaders": "^0.3.0",
+    "@cssxjs/runtime": "^0.3.0"
   },
   "peerDependencies": {
     "react": "*",

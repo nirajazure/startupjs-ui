@@ -45,6 +45,39 @@ function CheckboxStates () {
   )
 }
 
+// An off switch and one with an error, each turned on and off by a press
+function SwitchErrorStates () {
+  const [sound, setSound] = useState(false)
+  const [terms, setTerms] = useState(false)
+
+  return (
+    <StoryStack>
+      <StorySection
+        title='Switch with an error'
+        description='The error changes an off switch only; once it is on, it looks as any other. A theme can give the off switch a ring (switchRingWidth, switchRingColor, switchErrorRingColor).'
+      >
+        <InlineRow>
+          <Input
+            type='checkbox'
+            label='Play sounds'
+            variant='switch'
+            value={sound}
+            onChange={setSound}
+          />
+          <Input
+            type='checkbox'
+            label='Accept the terms'
+            variant='switch'
+            value={terms}
+            onChange={setTerms}
+            error='Accept the terms to continue'
+          />
+        </InlineRow>
+      </StorySection>
+    </StoryStack>
+  )
+}
+
 const meta = {
   title: 'Inputs/Checkbox',
   component: CheckboxStates
@@ -91,5 +124,35 @@ export const States: Story = {
 
     await userEvent.click(lowLevelCheckbox)
     await expect(lowLevelCheckbox).toHaveAttribute('aria-checked', 'true')
+  }
+}
+
+export const SwitchErrors: Story = {
+  tags: ['interaction'],
+  render: () => <SwitchErrorStates />,
+  play: async ({ canvas, userEvent }) => {
+    const sound = canvas.getByLabelText('Play sounds')
+    const terms = canvas.getByLabelText('Accept the terms')
+    const background = (element: Element) => getComputedStyle(element).backgroundColor
+    // the ring's element, the first one inside the track
+    const ring = (element: Element) => getComputedStyle(element.firstElementChild!).boxShadow
+    const offBackground = background(sound)
+
+    await expect(background(terms)).not.toBe(offBackground)
+    await expect(ring(sound)).not.toBe('none')
+    await expect(ring(terms)).not.toBe('none')
+
+    await userEvent.click(sound)
+    await userEvent.click(terms)
+    await expect(sound).toHaveAttribute('aria-checked', 'true')
+    await expect(terms).toHaveAttribute('aria-checked', 'true')
+    await expect(ring(sound)).toBe('none')
+    await expect(ring(terms)).toBe('none')
+    await expect(background(terms)).toBe(background(sound))
+
+    await userEvent.click(sound)
+    await expect(sound).toHaveAttribute('aria-checked', 'false')
+    await expect(ring(sound)).not.toBe('none')
+    await expect(background(sound)).toBe(offBackground)
   }
 }
