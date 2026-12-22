@@ -19,6 +19,7 @@ import DropdownCaption from './components/Caption'
 import DropdownItem from './components/Item'
 import { useKeyboard } from './helpers'
 import { focusTriggerAfterClose } from './helpers/focusTriggerAfterClose'
+import { popoverCloseEnded } from './helpers/popoverCloseEnded'
 import STYLES from './index.cssx.styl'
 
 export const _PropsJsonSchema = {/* DropdownProps */}
@@ -278,19 +279,23 @@ function Dropdown ({
       )= renderContent.current
     `
 
-    const handlePopoverCloseComplete = () => {
-      // the menu's node, read before the menu is hidden: focus inside it
-      // goes back to the trigger before it leaves the page
-      const menuNode = refScroll.current?.getScrollableNode
-        ? refScroll.current.getScrollableNode()
-        : refScroll.current
-      focusTrigger(menuNode)
-      $isShow.set(false)
-      if (closeReason.current !== 'select' && closeReason.current !== 'toggle' && closeReason.current !== 'resize') {
-        onDismiss && onDismiss()
+    // only a close that finished closes the dropdown (helpers/popoverCloseEnded)
+    const handlePopoverCloseComplete = (finished?: boolean) => popoverCloseEnded({
+      finished,
+      close: () => {
+        // the menu's node, read before the menu is hidden: focus inside it
+        // goes back to the trigger before it leaves the page
+        const menuNode = refScroll.current?.getScrollableNode
+          ? refScroll.current.getScrollableNode()
+          : refScroll.current
+        focusTrigger(menuNode)
+        $isShow.set(false)
+        if (closeReason.current !== 'select' && closeReason.current !== 'toggle' && closeReason.current !== 'resize') {
+          onDismiss && onDismiss()
+        }
+        closeReason.current = null
       }
-      closeReason.current = null
-    }
+    })
 
     return pug`
       Popover(

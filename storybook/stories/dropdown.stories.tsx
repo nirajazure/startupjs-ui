@@ -98,6 +98,27 @@ function DropdownFocusReturn () {
   )
 }
 
+// A menu opened again right after a pick: the pick's close may still be
+// running, and the reopened menu shows either way
+function DropdownReopen () {
+  const [value, setValue] = useState<string | number>('grace')
+
+  return (
+    <StoryStack>
+      <StorySection
+        title='Reopened right after a pick'
+        description='Opening the menu again while the close of the last pick still runs keeps it on screen.'
+      >
+        <Dropdown value={value} aria-label='Reopen dropdown' onChange={setValue} style={{ width: 280 }}>
+          {PERSON_OPTIONS.map(person => (
+            <Dropdown.Item key={person.value} value={person.value} label={person.label} />
+          ))}
+        </Dropdown>
+      </StorySection>
+    </StoryStack>
+  )
+}
+
 const meta = {
   title: 'Inputs/Dropdown',
   component: DropdownStates,
@@ -177,5 +198,20 @@ export const FocusReturn: Story = {
     await userEvent.click(within(noteForList).getByRole('option', { name: 'Hedy Lamarr' }))
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
     await expect(canvas.getByRole('textbox', { name: 'Note' })).toHaveFocus()
+  }
+}
+
+export const ReopenAfterPick: Story = {
+  tags: ['interaction'],
+  render: () => <DropdownReopen />,
+  play: async ({ canvas, userEvent }) => {
+    const trigger = canvas.getByRole('button', { name: 'Reopen dropdown' })
+    await userEvent.click(trigger)
+    const list = await waitFor(() => screen.getByRole('listbox'))
+    await userEvent.click(within(list).getByRole('option', { name: 'Ada Lovelace' }))
+    await userEvent.click(trigger)
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'true'))
+    await expect(await waitFor(() => screen.getByRole('listbox'))).toBeVisible()
+    await expect(within(screen.getByRole('listbox')).getByRole('option', { name: 'Ada Lovelace' })).toHaveAttribute('aria-selected', 'true')
   }
 }

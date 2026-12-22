@@ -13,6 +13,7 @@ import { pug, observer } from 'startupjs'
 import { themed } from '@startupjs-ui/core'
 import Portal from '@startupjs-ui/portal'
 import getGeometry, { type PopoverGeometry } from './getGeometry'
+import { closeCompleted } from './helpers/closeCompleted'
 import {
   PLACEMENTS_ORDER,
   type AbstractPopoverAttachment as Attachment,
@@ -80,9 +81,9 @@ function AbstractPopover ({
     if (visibleProp) setVisible(true)
   }, [visibleProp])
 
+  // a close stopped by a reopen keeps it mounted (helpers/closeCompleted)
   const handleCloseComplete = useCallback((finished?: boolean) => {
-    setVisible(false)
-    onCloseComplete?.(finished)
+    closeCompleted({ finished, unmount: () => { setVisible(false) }, onCloseComplete })
   }, [onCloseComplete])
 
   if (!visible) return null
