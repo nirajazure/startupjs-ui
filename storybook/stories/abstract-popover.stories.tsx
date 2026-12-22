@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-native'
-import { expect, screen } from 'storybook/test'
+import { expect, screen, waitFor } from 'storybook/test'
 import { AbstractPopover, Button, Card, Div, Span } from 'startupjs-ui'
 import { StorySection, StoryStack } from './helpers'
 
@@ -73,6 +73,53 @@ function AbstractPopoverStates () {
   )
 }
 
+const FOLLOW_ANCHOR_TOP = 160
+const FOLLOW_ANCHOR_MOVE = 80
+
+// Two popovers open on one moving anchor (its measurement is mocked): the one
+// with followAnchor moves with it, the other stays where it opened
+function AbstractPopoverFollowAnchor () {
+  const topRef = useRef(FOLLOW_ANCHOR_TOP)
+  const followedRef = useRef<any>({
+    measure: (callback: any) => callback(0, 0, 200, 40, 40, topRef.current)
+  })
+  const stillRef = useRef<any>({
+    measure: (callback: any) => callback(0, 0, 200, 40, 280, topRef.current)
+  })
+
+  return (
+    <StoryStack>
+      <StorySection
+        title='An anchor that moves'
+        description='Both popovers open on the same anchor. When it moves down, the one with followAnchor moves with it.'
+      >
+        <Button onPress={() => { topRef.current += FOLLOW_ANCHOR_MOVE }}>
+          Move the anchor
+        </Button>
+        <AbstractPopover
+          visible
+          followAnchor
+          anchorRef={followedRef}
+          position='bottom'
+          attachment='start'
+          testID='followed-popover'
+        >
+          <Card><Span>Follows its anchor</Span></Card>
+        </AbstractPopover>
+        <AbstractPopover
+          visible
+          anchorRef={stillRef}
+          position='bottom'
+          attachment='start'
+          testID='still-popover'
+        >
+          <Card><Span>Stays where it opened</Span></Card>
+        </AbstractPopover>
+      </StorySection>
+    </StoryStack>
+  )
+}
+
 const meta = {
   title: 'Overlay/AbstractPopover',
   component: AbstractPopoverStates,
@@ -96,4 +143,21 @@ void failingFollowup
 export const Anchored: Story = {
   tags: ['interaction'],
   render: () => <AbstractPopoverStates />
+}
+
+export const FollowAnchor: Story = {
+  tags: ['interaction'],
+  render: () => <AbstractPopoverFollowAnchor />,
+  play: async ({ canvas, userEvent }) => {
+    const top = (testId: string) => screen.getByTestId(testId).getBoundingClientRect().top
+    // both are placed under the anchor (until then they are far off the screen)
+    await waitFor(() => expect(top('followed-popover')).toBeGreaterThan(0))
+    await waitFor(() => expect(top('still-popover')).toBeGreaterThan(0))
+    const followedTop = top('followed-popover')
+    const stillTop = top('still-popover')
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Move the anchor' }))
+    await waitFor(() => expect(top('followed-popover')).toBeCloseTo(followedTop + FOLLOW_ANCHOR_MOVE, 0))
+    await expect(top('still-popover')).toBeCloseTo(stillTop, 0)
+  }
 }
