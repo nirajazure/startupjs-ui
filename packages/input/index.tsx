@@ -1,5 +1,6 @@
 import { useRef, useImperativeHandle, type ReactNode, type RefObject } from 'react'
 import { pug, observer } from 'startupjs'
+import merge from 'lodash/merge'
 import guessInput from './helpers/guessInput'
 import getInputTestId from './helpers/getInputTestId'
 import { useInputMeta } from './inputs'
@@ -86,7 +87,13 @@ function Input ({
   // ref: https://stackoverflow.com/a/68163315 (why innerRef is needed here)
   const innerRef = useRef<any>(null)
 
-  const componentProps = useProps({ ...props, testID }, innerRef)
+  // the caller's configuration is merged over the input type's own (its label
+  // that can be pressed), not used in place of it
+  const { configuration, ...inputProps } = props
+  const componentProps = useProps({ ...inputProps, testID }, innerRef)
+  if (configuration) {
+    componentProps.configuration = merge({}, componentProps.configuration, configuration)
+  }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useImperativeHandle(ref, () => innerRef.current, [Component])

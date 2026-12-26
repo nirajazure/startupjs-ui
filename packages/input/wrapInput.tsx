@@ -27,6 +27,12 @@ export interface InputWrapperConfiguration extends InputWrapperLayoutConfigurati
   columns?: InputWrapperLayoutConfiguration
   isLabelColoredWhenFocusing?: boolean
   isLabelClickable?: boolean
+  /**
+   * Makes a label at the right of its input (a checkbox) a touch target: at
+   * least 44 px tall, over the rest of the row and the box's own column. The
+   * description can be pressed with it.
+   */
+  touchRow?: boolean
   _webLabelMode?: 'aria' | 'native'
 }
 
@@ -93,6 +99,8 @@ export default function wrapInput (Component: any, configuration: InputWrapperCo
       isLabelClickable,
       _webLabelMode = 'aria'
     } = resolvedConfiguration
+    const touchRow = Boolean(resolvedConfiguration.touchRow) &&
+      currentLayout === 'rows' && labelPosition === 'right'
 
     const [focused, setFocused] = useState(false)
     const isReadOnlyOrDisabled = [props.readonly, props.disabled].some(Boolean)
@@ -133,7 +141,8 @@ export default function wrapInput (Component: any, configuration: InputWrapperCo
       currentLayout + '-' + labelPosition,
       {
         focused: isLabelColoredWhenFocusing ? focused : false,
-        error: hasError
+        error: hasError,
+        touchRow
       }
     ]
     const requiredAsterisk = required === true
@@ -178,9 +187,13 @@ export default function wrapInput (Component: any, configuration: InputWrapperCo
           styleName=[
             currentLayout,
             descriptionPosition,
-            currentLayout + '-' + descriptionPosition
+            currentLayout + '-' + descriptionPosition,
+            { touchRow: touchRow && !hasError }
           ]
           description
+          onPress=touchRow && isLabelClickable
+            ? _onLabelPress
+            : undefined
         )= description
     `
 
@@ -224,6 +237,7 @@ export default function wrapInput (Component: any, configuration: InputWrapperCo
           styleName=[
             currentLayout,
             currentLayout + '-' + descriptionPosition,
+            { touchRow }
           ]
           vAlign='center'
           row
@@ -337,6 +351,26 @@ styl`
     &-bottom
       .description&
         margin-top 0.5u
+
+  // touchRow: the label is at least 44 px tall and spans the row, the box's
+  // column included, with its text where it was. It lies under the box, which
+  // keeps its own presses. The description keeps its gap to the label's text
+  .label.touchRow
+    flex-grow 1
+    margin-left -2u
+    padding-left 3u
+    padding-top 1.5u
+    padding-bottom 1.5u
+    z-index -1
+
+  .description.touchRow
+    margin-top -1u
+
+  // the error keeps its gap to the label's text, and lets presses through to
+  // the label under it
+  .errorContainer.touchRow
+    margin-top -0.5u
+    pointer-events none
 
   // columns
   .leftBlock
