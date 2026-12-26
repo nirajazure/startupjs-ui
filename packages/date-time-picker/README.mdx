@@ -80,6 +80,17 @@ return (
 )
 ```
 
+## Keyboard (web)
+
+The calendar opens as its field takes the focus, by mouse or by Tab.
+
+- **In the field:** the down arrow, Enter or Space goes into the calendar. Tab goes on to the next field and closes it. Escape closes it.
+- **On a day:** the arrows move a day or a week, Home and End go to the ends of the week, Page Up and Page Down move a month, with Shift a year. Enter or Space picks the day. Days outside `minDate` and `maxDate` can't be reached.
+- **On a time:** the up and down arrows move, Enter picks.
+- A pick, Escape, and Tab on the last thing inside give the focus back to the field.
+
+An input drawn by `renderInput` opens the calendar its own way; the keys inside work the same.
+
 ## Sandbox
 
 <Sandbox
