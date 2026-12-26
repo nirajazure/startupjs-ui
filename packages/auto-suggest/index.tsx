@@ -218,6 +218,14 @@ function AutoSuggest ({
     setScrollHeightContent(height)
   }
 
+  // On web the overlay is focusable, so a press on it would take the focus from
+  // the input. A press that ends on the overlay closes the list anyway. One that
+  // ends elsewhere, over the list for example, leaves it open: with the focus
+  // still in the input the keys go on working.
+  function keepInputFocus (event: any) {
+    event.preventDefault()
+  }
+
   function renderWrapper (children: ReactNode): ReactNode {
     return pug`
       View.root
@@ -225,7 +233,7 @@ function AutoSuggest ({
           setInputValue(selectedLabel)
           onClose()
         })
-          View.overlay
+          View.overlay(onMouseDown=keepInputFocus)
         = children
     `
   }
